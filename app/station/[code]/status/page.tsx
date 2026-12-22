@@ -40,7 +40,6 @@ export default async function StationServiceStatusPage({
           titleHref={`/station/${station.code}`}
           routes={<NjtLines lines={station.lines} />}
           choice={njtBoardChoice(station.code)}
-          favoriteName={station.name}
         />
         <h2 className="border-b border-edge px-4 py-3 text-lg font-semibold sm:px-5">Service status</h2>
         <ServiceStatusList stationCode={station.code} />

@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageTitle } from "@/components/PageTitle";
-import { FavoriteButton } from "@/components/FavoriteButton";
-import { SettingsButton } from "@/components/SettingsButton";
+import { StationHeader } from "@/components/StationHeader";
+import { NjtLines } from "@/components/NjtLines";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { StationTransferLinks } from "@/components/StationTransferLinks";
 import { SubwayRouteIcons } from "@/components/SubwayRouteIcons";
 import { TransferLinks } from "@/components/TransferLinks";
@@ -245,10 +246,11 @@ describe("interactive component contract", () => {
   });
 
   it("persists favourite choices and exposes the action through accessible state", async () => {
-    render(<FavoriteButton choice={njtBoardChoice("NY")} name="New York Penn Station" />);
-    const button = screen.getByRole("button", { name: /add new york/i });
-    fireEvent.click(button);
-    await waitFor(() => expect(button.getAttribute("aria-pressed")).toBe("true"));
+    render(<HeaderMenu favorite={njtBoardChoice("NY")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to favorites" }));
+    // The menu stays open to show what changed.
+    expect(await screen.findByRole("button", { name: "Remove from favorites" })).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem("departure-board:favorites")!)).toEqual(["njt:NY"]);
   });
 
@@ -263,9 +265,44 @@ describe("interactive component contract", () => {
     expect(window.localStorage.getItem("departure-board:use-24-hour-time")).toBe("true");
   });
 
-  it("links the home settings control to the Settings page", () => {
-    render(<SettingsButton />);
+  it("keeps Settings and About behind the menu, and closes it on Escape, an outside tap, scrolling or a choice", () => {
+    render(<><HeaderMenu about /><p>Outside</p></>);
+    const button = screen.getByRole("button", { name: "Menu" });
+    const isOpen = () => screen.queryByRole("link", { name: "Settings" }) !== null;
+    expect(isOpen()).toBe(false);
+
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("link", { name: "About data" }).getAttribute("href")).toBe("/about");
+    expect(screen.queryByRole("button", { name: /favorites/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Service status/ })).toBeNull();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(button);
+
+    for (const dismiss of [
+      () => fireEvent.pointerDown(screen.getByText("Outside")),
+      () => fireEvent.scroll(window),
+      () => fireEvent.click(screen.getByRole("link", { name: "Settings" })),
+      () => fireEvent.click(button),
+    ]) {
+      fireEvent.click(button);
+      expect(isOpen()).toBe(true);
+      dismiss();
+      expect(isOpen()).toBe(false);
+    }
+  });
+
+  it("heads a station with its name between Home and one menu", () => {
+    render(<StationHeader name="Hoboken" routes={<NjtLines lines={["ML", "BC", "PV"]} />} choice={njtBoardChoice("HB")} />);
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("heading", { name: "Hoboken" })).toBeTruthy();
+    expect(within(header).getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/");
+    expect(within(header).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Menu"]);
+    // The lines stay named for screen readers where a phone has no room for them.
+    expect(within(header).getByText(/Pascack Valley/)).toBeTruthy();
   });
 
   it("titles a page without a breadcrumb trail", () => {

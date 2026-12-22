@@ -77,15 +77,15 @@ A future or ongoing service change announced by a transit system that affects a 
 _Avoid_: Disruption, delay
 
 **Station service-status page**:
-A rail station's own page listing every official notice relevant to it, active disruptions before planned advisories. Notices never appear on the rail departure board itself, where trains come first; the board's header links to this page and marks the link with a dot only while an undismissed active disruption stands.
+A rail station's own page listing every official notice relevant to it, active disruptions before planned advisories. Notices never appear on the rail departure board itself, where trains come first; the header's menu links to this page, and the menu button carries a dot only while an undismissed active disruption stands.
 _Avoid_: Board accordion, alert stack above departures
 
 **Active disruption**:
-A current service interruption relevant to the board, as distinct from a planned advisory. Providers mark currency, not consequence, so a disruption earns only a dot on the station's service-status link and first place on that page, never space above the departures.
+A current service interruption relevant to the board, as distinct from a planned advisory. Providers mark currency, not consequence, so a disruption earns only a dot on the header's menu button, a count beside its service-status link, and first place on that page, never space above the departures.
 _Avoid_: Service advisory, planned work, severe alert
 
 **Train-page service status**:
-The official notices relevant to a train's line only, on a page of their own reached from the train page's header, in the same form as a station service-status page. Station-specific notices appear only on their station's status page, and nothing appears above the remaining route.
+The official notices relevant to a train's line only, on a page of their own reached from the train page's menu, in the same form as a station service-status page. Station-specific notices appear only on their station's status page, and nothing appears above the remaining route.
 _Avoid_: Unrelated station notices, all station alerts
 
 **Dismissed service banner**:

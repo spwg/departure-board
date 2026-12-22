@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { isSubwayRoute, subwayRouteColor } from "@/lib/subwayRoutes";
-import { ServiceStatusButton } from "./ServiceStatus";
+import { HeaderMenu } from "./HeaderMenu";
+import { headerTitleClass } from "./PageHeader";
 
 /** What the header shows for a Subway train, known once its trip loads. */
 export type SubwayTrainIdentity = {
@@ -69,7 +70,7 @@ export function SubwayTrainTitle() {
   if (identity === null) {
     return (
       <div className="min-w-0 flex-1 px-1">
-        <h1 className="truncate text-base font-semibold leading-6">Subway train</h1>
+        <h1 className={headerTitleClass("Subway train")}>Subway train</h1>
       </div>
     );
   }
@@ -84,7 +85,7 @@ export function SubwayTrainTitle() {
         {identity.route}
       </span>
       <div className="min-w-0">
-        <h1 className="text-base font-semibold leading-5">{identity.destination}</h1>
+        <h1 className={headerTitleClass(identity.destination)}>{identity.destination}</h1>
         <p className="text-sm leading-5 text-muted">{identity.direction}</p>
       </div>
     </div>
@@ -92,16 +93,18 @@ export function SubwayTrainTitle() {
 }
 
 /**
- * The Subway train page's way to its route's MTA alerts, as the NJ Transit
- * train page has one to its line's. It appears once the route is known.
+ * The Subway train page's menu, with its route's MTA alerts as the NJ Transit
+ * train page has its line's. That item appears once the route is known.
  */
-export function SubwayServiceStatusButton({ tripId }: { tripId: string }) {
+export function SubwayTrainMenu({ tripId }: { tripId: string }) {
   const route = useContext(SubwayTrainContext)?.identity?.route;
-  if (!route || !isSubwayRoute(route)) return null;
+  if (!route || !isSubwayRoute(route)) return <HeaderMenu />;
   return (
-    <ServiceStatusButton
-      subwayRoute={route}
-      href={`/subway/train/${encodeURIComponent(tripId)}/status?route=${encodeURIComponent(route)}`}
+    <HeaderMenu
+      status={{
+        scope: { subwayRoute: route },
+        href: `/subway/train/${encodeURIComponent(tripId)}/status?route=${encodeURIComponent(route)}`,
+      }}
     />
   );
 }

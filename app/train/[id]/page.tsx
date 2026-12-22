@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
-import { SettingsButton } from "@/components/SettingsButton";
-import { HomeButton } from "@/components/StationHeader";
 import { StopList } from "@/components/StopList";
 import {
   TrainLineProvider,
-  TrainServiceStatusButton,
+  TrainMenu,
   TrainTitle,
 } from "@/components/TrainServiceStatus";
 import { isNjtTrainId } from "@/lib/departures";
@@ -43,11 +41,8 @@ export default async function TrainPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <TrainLineProvider>
         <div className="flex flex-1 flex-col overflow-hidden border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
-          <PageHeader>
-            <HomeButton />
+          <PageHeader menu={<TrainMenu train={train} from={origin?.code ?? ""} />}>
             <TrainTitle train={train} />
-            <TrainServiceStatusButton train={train} from={origin?.code ?? ""} />
-            <SettingsButton />
           </PageHeader>
 
           <StopList train={train} from={origin?.code ?? ""} />

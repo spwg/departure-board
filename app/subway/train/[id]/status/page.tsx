@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTitle } from "@/components/PageTitle";
 import { ServiceStatusList } from "@/components/ServiceStatus";
-import { SettingsButton } from "@/components/SettingsButton";
-import { HomeButton } from "@/components/StationHeader";
 import { isSubwayRoute, parseSubwayDepartureId } from "@/lib/subway";
 import { decodeRouteParam } from "@/lib/routeParams";
 
@@ -33,9 +31,7 @@ export default async function SubwayTrainServiceStatusPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <div className="flex flex-1 flex-col overflow-hidden border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
         <PageHeader>
-          <HomeButton />
           <PageTitle title="Service status" subtitle={`${subwayRoute} train`} />
-          <SettingsButton />
         </PageHeader>
 
         <ServiceStatusList subwayRoute={subwayRoute} />

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NjtLines } from "@/components/NjtLines";
 import { RecentStationRecorder } from "@/components/RecentStationRecorder";
-import { ServiceStatusButton } from "@/components/ServiceStatus";
 import { StationHeader } from "@/components/StationHeader";
 import { StationTransferLinks } from "@/components/StationTransferLinks";
 import { TransferBoard } from "@/components/TransferBoard";
@@ -52,8 +51,7 @@ export default async function StationPage({
           name={station.name}
           routes={<NjtLines lines={station.lines} />}
           choice={njtBoardChoice(station.code)}
-          favoriteName={station.name}
-          actions={<ServiceStatusButton stationCode={station.code} href={`/station/${station.code}/status`} />}
+          status={{ scope: { stationCode: station.code }, href: `/station/${station.code}/status` }}
         />
 
         <StationTransferLinks system="njt" stationId={station.code} />

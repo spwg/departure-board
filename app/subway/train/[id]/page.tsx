@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
-import { HomeButton } from "@/components/StationHeader";
-import { SettingsButton } from "@/components/SettingsButton";
 import { SubwayStopList } from "@/components/SubwayStopList";
 import {
-  SubwayServiceStatusButton,
+  SubwayTrainMenu,
   SubwayTrainProvider,
   SubwayTrainTitle,
 } from "@/components/SubwayTrainHeader";
@@ -33,11 +31,8 @@ export default async function SubwayTrainPage({ params }: { params: Promise<{ id
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <div className="flex flex-1 flex-col overflow-clip border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
         <SubwayTrainProvider>
-          <PageHeader>
-            <HomeButton />
+          <PageHeader menu={<SubwayTrainMenu tripId={tripId} />}>
             <SubwayTrainTitle />
-            <SubwayServiceStatusButton tripId={tripId} />
-            <SettingsButton />
           </PageHeader>
 
           <SubwayStopList tripId={tripId} />

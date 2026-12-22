@@ -7,7 +7,7 @@ import {
   BoardListingList,
   type BoardListingListItem,
 } from "@/components/BoardListingList";
-import { SettingsButton } from "@/components/SettingsButton";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { useCurrentLocation, type LocationState } from "@/lib/currentLocation";
 import { useFavorites } from "@/lib/favorites";
 import { useShowNearby } from "@/lib/nearbyPreference";
@@ -146,7 +146,7 @@ export function StationPicker() {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <SearchButton onClick={openSearch} />
-          <SettingsButton />
+          <HeaderMenu about />
         </div>
       </div>
 
