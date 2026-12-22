@@ -132,6 +132,9 @@ export function StopList({ train, from }: { train: string; from: string }) {
   }
 
   const color = lineColor(stopList.lineCode);
+  // Where the train is: the stop after the last one it has left. Past the end
+  // once it has left them all, and then no stop is marked.
+  const nextIndex = stopList.stops.findLastIndex((stop) => stop.departed) + 1;
 
   return (
     <>
@@ -166,7 +169,8 @@ export function StopList({ train, from }: { train: string; from: string }) {
             key={`${stop.code}-${index}`}
             stop={stop}
             color={color}
-            here={Boolean(from) && stop.code === from.toUpperCase()}
+            next={index === nextIndex}
+            origin={Boolean(from) && stop.code === from.toUpperCase()}
             first={index === 0}
             last={index === stopList.stops.length - 1}
             use24Hour={use24Hour}
@@ -180,14 +184,18 @@ export function StopList({ train, from }: { train: string; from: string }) {
 function StopRow({
   stop,
   color,
-  here,
+  next,
+  origin,
   first,
   last,
   use24Hour,
 }: {
   stop: Stop;
   color: string;
-  here: boolean;
+  /** The stop the train reaches next, or its first before it sets off. */
+  next: boolean;
+  /** The station whose board linked here, in bold so its time is easy to find. */
+  origin: boolean;
   first: boolean;
   last: boolean;
   use24Hour: boolean;
@@ -196,9 +204,14 @@ function StopRow({
   // only link the ones that have a board of their own.
   const station = getStation(stop.code);
 
+  const notes = [
+    next && (first ? "Not departed yet" : "Next stop"),
+    stop.pickupOnly ? "Picks up only" : stop.dropoffOnly && "Drops off only",
+  ].filter(Boolean);
+
   const name = (
     <span
-      className={`break-words ${here ? "font-semibold" : ""} ${
+      className={`break-words ${origin ? "font-semibold" : ""} ${
         stop.departed ? "text-faint" : ""
       }`}
     >
@@ -207,7 +220,7 @@ function StopRow({
   );
 
   return (
-    <li className="relative flex items-center gap-3 py-2.5 pl-4 pr-3 sm:pl-5">
+    <li aria-current={next ? "step" : undefined} className="relative flex items-center gap-3 py-2.5 pl-4 pr-3 sm:pl-5">
       {/* The rail: stops short at both ends so the line begins and finishes on
           a dot rather than running off into the header and the page below. */}
       <span
@@ -221,11 +234,11 @@ function StopRow({
       <span
         aria-hidden
         className={`relative z-10 shrink-0 rounded-full border-2 ${
-          here ? "h-3.5 w-3.5" : "h-3 w-3"
-        } ${stop.departed || here ? "" : "bg-surface"}`}
+          next ? "-mx-px h-3.5 w-3.5" : "h-3 w-3"
+        } ${stop.departed || next ? "" : "bg-surface"}`}
         style={{
           borderColor: color,
-          backgroundColor: stop.departed || here ? color : undefined,
+          backgroundColor: stop.departed || next ? color : undefined,
           opacity: stop.departed ? 0.35 : 1,
         }}
       />
@@ -242,24 +255,18 @@ function StopRow({
           <span className="flex min-w-0">{name}</span>
         )}
 
-        {(here || stop.pickupOnly || stop.dropoffOnly) && (
-          <div className="mt-0.5 truncate text-xs text-muted">
-            {here
-              ? "You are here"
-              : stop.pickupOnly
-                ? "Picks up only"
-                : "Drops off only"}
-          </div>
+        {notes.length > 0 && (
+          <div className="mt-0.5 truncate text-xs text-muted">{notes.join(" · ")}</div>
         )}
 
-        {!stop.departed && !here && (
+        {!stop.departed && !origin && (
           <TransferLinks system="njt" stationId={stop.code} />
         )}
       </div>
 
       <div
         className={`shrink-0 text-right text-sm tabular-nums sm:text-base ${
-          stop.departed ? "text-faint" : here ? "font-semibold" : "text-muted"
+          stop.departed ? "text-faint" : origin ? "font-semibold" : "text-muted"
         }`}
       >
         {stop.time ? (
