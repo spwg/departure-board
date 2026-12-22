@@ -81,7 +81,7 @@ A rail station's own page listing every official notice relevant to it, active d
 _Avoid_: Board accordion, alert stack above departures
 
 **Active disruption**:
-A current service interruption relevant to the board, as distinct from a planned advisory. Providers mark currency, not consequence, so a disruption earns only a dot on the station's service-status link and first place on that page, never space above the departures.
+A current service interruption relevant to the board, as distinct from a planned advisory. Providers mark currency, not consequence, so a disruption earns only a dot on the header's menu button, a count beside its service-status link, and first place on that page, never space above the departures.
 _Avoid_: Service advisory, planned work, severe alert
 
 **Train-page service status**:
