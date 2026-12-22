@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTitle } from "@/components/PageTitle";
-import { HomeButton } from "@/components/StationHeader";
 
 export const metadata: Metadata = {
   title: "About data",
@@ -17,8 +17,7 @@ export default function AboutPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <div className="flex flex-1 flex-col overflow-clip border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
-        <PageHeader>
-          <HomeButton />
+        <PageHeader menu={<HeaderMenu about />}>
           <PageTitle title="About data" />
         </PageHeader>
 
