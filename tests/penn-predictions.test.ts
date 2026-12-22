@@ -63,7 +63,7 @@ describe("Penn predictions on the board", () => {
     const { addPredictions } = await import("@/lib/pennPredictions");
     const result = await addPredictions([{ ...base, trainNumber: "6647" }, { ...base, trainNumber: "3251" }, { ...base, trainNumber: "3863" }]);
     expect(result[0].position).toMatchObject({ predictedTrack: "9", confidence: 19 / 20 });
-    expect(result[1].position).toMatchObject({ predictedTrack: "2", confidence: 3 / 5 });
+    expect(result[1].position).toBeUndefined(); // 60%: too uncertain to show
     expect(result[2].position).toBeUndefined();
     expect(redisCommand).not.toHaveBeenCalled();
   });

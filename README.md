@@ -80,7 +80,7 @@ operational train information.
 NJ Transit posts New York Penn tracks late. Before a train's track is posted,
 the NY board shows a grey predicted track with its confidence ("95% likely"),
 from the history of which track trains standing on the same signal circuit
-were given; the chip turns into the green posted track when NJ Transit posts. History and a log of
+were given. Predictions under 70% are not shown. The chip turns into the green posted track when NJ Transit posts. History and a log of
 everything the board showed live in the same Upstash Redis database as the
 token and age out after 90 days. See
 `docs/adr/0008-penn-predicted-tracks-and-board-log.md`.

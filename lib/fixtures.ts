@@ -242,8 +242,9 @@ const AT_PENN = { LATITUDE: "40.750600", LONGITUDE: "-73.993500" };
  * Stand-in getVehicleData records. The circuit names are made up — real ones
  * are whatever RailData reports — and chosen so the fixture NY board shows a
  * train at Penn whose circuit history is nearly unanimous (#6647, 95%), a train
- * at Penn on a circuit whose history is split (#3251, 60%), and a train still
- * out in the tunnel, with no prediction (#3863).
+ * at Penn on a circuit whose history is split (#3251, 60%), too
+ * uncertain to show, and a train still out in the tunnel, with no prediction
+ * (#3863).
  */
 export function fixtureVehicles(): RawVehicle[] {
   const updated = njtDate(new Date(Date.now() - 40_000));

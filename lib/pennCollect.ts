@@ -24,6 +24,7 @@ import {
   circuitField,
   circuitObservations,
   flattenCircuitTable,
+  isShowable,
   parseCircuitTable,
   readingsByTrain,
   withTrainPositions,
@@ -195,7 +196,8 @@ export async function collectPenn(deps: CollectDeps): Promise<CollectSummary> {
  * The vehicle feed often stops reporting a train for minutes at a time while
  * it waits in Penn — the very minutes before its track posts. Without this,
  * each such gap withdrew a prediction that was usually right, so riders saw it
- * for only a few minutes. A fresh prediction always replaces the held one; a
+ * for only a few minutes. A fresh prediction confident enough to show replaces
+ * the held one, while a train moving onto an ambiguous circuit keeps it; a
  * posted track, a cancellation, a departure or the train leaving the board
  * ends it.
  */
@@ -207,7 +209,7 @@ export function holdPredictions(
     if (departure.position?.predictedTrack) return departure;
     if (departure.track || departure.status === "cancelled" || departure.status === "departed") return departure;
     const held = previous[trainId(departure)]?.held;
-    return held?.predictedTrack ? { ...departure, position: held } : departure;
+    return held?.predictedTrack && isShowable(held.confidence ?? 0) ? { ...departure, position: held } : departure;
   });
 }
 
