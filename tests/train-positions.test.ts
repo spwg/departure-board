@@ -89,6 +89,17 @@ describe("train positions", () => {
     ]);
   });
 
+  it("shows a predicted track only from 70%, as the percent riders see", () => {
+    const predicted = (agreeing: number, dissenting: number) => withTrainPositions(
+      [base], new Map([[base.trainNumber, reading("C")]]), table({ C: { "9": agreeing, "8": dissenting } }),
+    )[0].position?.predictedTrack;
+    expect(predicted(1, 0)).toBeUndefined(); // 67%
+    expect(predicted(8, 4)).toBeUndefined(); // 64%
+    expect(predicted(15, 6)).toBe("9"); // 69.57%, shown as 70%
+    expect(predicted(6, 2)).toBe("9"); // 70%
+    expect(predicted(2, 0)).toBe("9"); // 75%
+  });
+
   it("parses HGETALL replies and skips malformed fields", () => {
     const parsed = parseCircuitTable([circuitField("P9", "9"), "12", "garbage", "3", circuitField("P9", "8"), "x", circuitField("P5", "5"), "2"]);
     expect([...parsed.get("P9")!]).toEqual([["9", 12]]);

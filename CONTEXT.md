@@ -53,7 +53,7 @@ The last 90 days' record of which signal circuit each New York Penn train stood 
 _Avoid_: Schedule history
 
 **Predicted track**:
-The track a New York Penn train's current signal circuit has most often led to in position history, shown before NJ TRANSIT posts one: grey, captioned with how likely it is, turning into the posted track in place once posted.
+The track a New York Penn train's current signal circuit has most often led to in position history, shown before NJ TRANSIT posts one if it is at least 70% likely: grey, captioned with how likely it is, turning into the posted track in place once posted.
 _Avoid_: Guess, early track, on platform
 
 **Posted track**:

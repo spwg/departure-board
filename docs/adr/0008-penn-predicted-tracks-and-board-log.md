@@ -15,7 +15,7 @@ their precision or recall.
 ## Decision
 
 - **Predicted tracks.** Any unposted New York Penn train whose signal circuit
-  has history shows that circuit's most frequent track in grey, captioned with
+  has confident enough history shows that circuit's most frequent track in grey, captioned with
   its confidence ("95% likely"). Confidence is Laplace's rule of succession,
   (agreeing + 1) / (pairings + 2), shown as a whole percent and never 100%:
   thin history reads as uncertain, and a dissenting pairing lowers it rather
@@ -28,6 +28,13 @@ their precision or recall.
   track, the train is cancelled or departs, or it leaves the board; a fresh
   prediction replaces it. Withdrawing it on each gap left riders a few minutes
   of a prediction that was right 99% of the time.
+- **Nothing under 70% is shown** (added December 2026). In 14 days of the board
+  log, 9.2% of trains showed a wrong track at some point, nearly all of them
+  below 70% and from a few circuits that lead to several platforms. Hiding
+  those cuts it to an estimated 0.8%, while trains given a correct prediction
+  fall only from 79.8% to 78.9%. A train that moves onto such a circuit keeps
+  its earlier confident prediction (right in 13 of 14 logged cases). History is
+  still recorded for every circuit, so one that becomes reliable starts to show.
 - **History only from inside Penn.** A pairing is recorded only while the
   train's coordinates are inside the station, so circuits in the tunnel or at
   Secaucus never enter the history.
@@ -98,6 +105,6 @@ their precision or recall.
   day, on top of riders' traffic, within the 40,000 daily limit.
 - Predictions are up to a minute old; a posted track from the app's own
   NJ Transit call always replaces them at once.
-- A low-confidence prediction can be wrong; the percentage says so, and the
+- A shown prediction can still be wrong; the percentage says so, and the
   board log measures whether the percentages are honest.
 - Position history restarted empty under new keys (v2).

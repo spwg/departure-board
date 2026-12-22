@@ -12,7 +12,7 @@ import { parseNjtDate, type Departure, type TrainPosition } from "./departures";
  * Separately, every time a train standing in the station with a posted track
  * reports a circuit, the circuit/track pair is kept as position history. Any
  * circuit with history then gives an unposted train a predicted track, shown
- * with how confident that history makes it.
+ * with how confident that history makes it, if that is confident enough.
  *
  * Everything in this file is pure; storage and fetching live in
  * lib/pennCollect and lib/pennStore.
@@ -64,6 +64,18 @@ export function confidenceOf(agreeing: number, pairings: number): number {
 /** A confidence as riders see it: a whole percent, never a certain 100. */
 export function confidencePercent(confidence: number): number {
   return Math.min(99, Math.round(confidence * 100));
+}
+
+/**
+ * The least confidence, as the whole percent riders see, worth showing. In the
+ * board log, predictions at 70% or more matched the posted track about 99% of
+ * the time; those below, mostly from approach circuits that lead to several
+ * platforms, were often wrong and caused over 90% of the wrong tracks shown.
+ */
+export const MIN_SHOWN_PERCENT = 70;
+
+export function isShowable(confidence: number): boolean {
+  return confidencePercent(confidence) >= MIN_SHOWN_PERCENT;
 }
 
 /**
@@ -172,8 +184,9 @@ export function predictTrack(table: CircuitTable, circuit: string): TrackPredict
 
 /**
  * Adds `position` to departures NJT has not posted a track for yet whose train
- * reports one, with a predicted track whenever its circuit has history. Posted
- * tracks always win, and cancelled or departed trains get no position.
+ * reports one, with a predicted track when its circuit's history is confident
+ * enough to show (MIN_SHOWN_PERCENT). Posted tracks always win, and
+ * cancelled or departed trains get no position.
  */
 export function withTrainPositions(
   departures: Departure[],
@@ -193,7 +206,7 @@ export function withTrainPositions(
 
     const position: TrainPosition = { ...reading };
     const prediction = predictTrack(table, reading.circuit);
-    if (prediction) {
+    if (prediction && isShowable(prediction.confidence)) {
       position.predictedTrack = prediction.track;
       position.confidence = prediction.confidence;
     }

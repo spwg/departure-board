@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RawDeparture } from "@/lib/departures";
+import { trainId } from "@/lib/boardLog";
+import { normalizeDepartures, type RawDeparture } from "@/lib/departures";
 import { InvalidTokenError } from "@/lib/njtApi";
-import { collectPenn, type CollectDeps } from "@/lib/pennCollect";
+import { collectPenn, holdPredictions, type CollectDeps } from "@/lib/pennCollect";
 import { COLLECTOR_STATE_KEY, PREDICTIONS_KEY, agedDayKeys } from "@/lib/pennStore";
 
 const NOW = Date.parse("2026-09-28T20:00:00.000Z");
@@ -180,6 +181,31 @@ describe("Penn collector", () => {
     d.njt.departures = vi.fn(async () => [{ ...raw("3861", "", 10), STATUS: "Cancelled" } as RawDeparture]);
     await collectPenn({ ...d, now: () => NOW + 120_000 });
     expect(saved(saves(d.redis)[2]).predictions.predictions).toEqual({});
+  });
+
+  it("neither publishes nor holds a prediction under 70%, but keeps an earlier confident one", async () => {
+    const d = deps({ redis: fakeRedis(["P9\t9", "20", "MIX\t4", "6", "MIX\t5", "5"]) });
+    const id = "3861|2026-09-28T20:10:00.000Z";
+    const on = (circuit: string) => vi.fn(async () => [{ ID: "3861", ICS_TRACK_CKT: circuit, ...AT_PENN }]);
+    d.njt.vehicles = on("MIX");
+    expect(await collectPenn(d)).toMatchObject({ predicted: 0 });
+    const first = saved(saves(d.redis)[0]);
+    expect(first.state.trains[id].held).toBeUndefined();
+    // The log still records the circuit and history behind the hidden prediction.
+    expect(first.entries[0]).toMatchObject({ circuit: "MIX", shownTrack: null, history: { pairings: 11, topTrack: "4", topCount: 6 } });
+
+    d.njt.vehicles = on("P9");
+    await collectPenn({ ...d, now: () => NOW + 60_000 });
+    d.njt.vehicles = on("MIX");
+    await collectPenn({ ...d, now: () => NOW + 120_000 });
+    expect(saved(saves(d.redis)[2]).predictions.predictions[id]).toMatchObject({ circuit: "P9", predictedTrack: "9" });
+  });
+
+  it("drops a held prediction under 70% left by an earlier version", () => {
+    const [departure] = normalizeDepartures([raw("3861", "", 10)]);
+    const held = (confidence: number) => ({ [trainId(departure)]: { held: { circuit: "MIX", atPenn: true, updatedAt: null, predictedTrack: "4", confidence } } });
+    expect(holdPredictions([departure], held(0.28))[0].position).toBeUndefined();
+    expect(holdPredictions([departure], held(0.9))[0].position?.predictedTrack).toBe("4");
   });
 
   it("still logs the board, marked unable to predict, when the vehicle feed fails", async () => {
