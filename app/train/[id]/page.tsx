@@ -34,8 +34,8 @@ export default async function TrainPage({
   // This app shows NJ Transit trains only, however you arrive at the page.
   if (!isNjtTrainId(train)) notFound();
 
-  // Which board sent you here, so the remaining-route list can mark where you
-  // are standing; an unknown code degrades quietly.
+  // Which board sent you here, so the stop list can set that station in bold;
+  // an unknown code degrades quietly.
   const { from } = await searchParams;
   const origin = typeof from === "string" ? getStation(from) : undefined;
 

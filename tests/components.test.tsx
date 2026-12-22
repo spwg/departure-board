@@ -730,6 +730,33 @@ describe("interactive component contract", () => {
     }
   });
 
+  it("marks where the train is, not where the rider is", async () => {
+    const stop = (code: string, name: string, departed: boolean, extra = {}) => ({ code, name, time: "2024-05-30T15:00:00.000Z", departed, pickupOnly: false, dropoffOnly: false, ...extra });
+    const show = async (departed: number) => {
+      const stops = [
+        stop("HB", "Hoboken", departed > 0),
+        stop("SE", "Secaucus Lower Lvl", departed > 1, { pickupOnly: true }),
+        stop("RW", "Ridgewood", departed > 2),
+        stop("SF", "Suffern", departed > 3, { dropoffOnly: true }),
+      ];
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ stopList: { ...stopList, stops }, fixtures: false }))));
+      const { unmount } = render(<StopList train="1131" from="RW" />);
+      const origin = await screen.findByText("Ridgewood");
+      // The board the rider came from is only set in bold.
+      expect(origin.className).toContain("font-semibold");
+      expect(screen.queryByText("You are here")).toBeNull();
+      const rows = screen.getAllByRole("listitem");
+      const marked = rows.filter((row) => row.getAttribute("aria-current")).map((row) => row.textContent);
+      unmount();
+      return marked;
+    };
+    expect(await show(0)).toEqual([expect.stringMatching(/^HobokenNot departed yet/)]);
+    // A stop's boarding rule still shows beside the marker.
+    expect(await show(1)).toEqual([expect.stringMatching(/^Secaucus Lower LvlNext stop · Picks up only/)]);
+    expect(await show(2)).toEqual([expect.stringMatching(/^RidgewoodNext stop/)]);
+    expect(await show(4)).toEqual([]);
+  });
+
   it("offers Penn's explicit transfer targets from an upcoming stop", async () => {
     const njtStops: StopListData = {
       ...stopList,
