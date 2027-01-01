@@ -97,7 +97,7 @@ A non-dismissible banner stating that shown realtime departure data is no longer
 _Avoid_: Offline notice, data alert
 
 **Station picker**:
-The home-page selection screen for both rail and subway departure boards. It opens without redirecting and lists the boards a rider most likely wants: saved favorites, then nearby stations. Search waits behind a magnifier in the header, and when no nearby station is left to list, the Nearby card opens it too; opening it replaces both lists with the full directory, busiest boards first, which each keystroke narrows to the best matches: whole-word matches before word-start, inside-word and typo-tolerant ones, and larger stations first among equals. Recent station history remains recorded locally but is not shown on Home for now.
+The home-page selection screen for both rail and subway departure boards. It opens without redirecting and lists the boards a rider most likely wants: saved favorites, then nearby stations. When location is known but no nearby station is left to list, recent stations and the three closest at any distance take the place of Nearby, so the list is never empty. A search box is always at the top; focusing it replaces these lists with recent stations and the full directory, busiest boards first, which each keystroke narrows to the best matches: whole-word matches before word-start, inside-word and typo-tolerant ones, and larger stations first among equals.
 _Avoid_: Default station, launch redirect
 
 **Nearby stations**:
@@ -105,7 +105,7 @@ Provider-qualified board choices whose published coordinates are within two mile
 _Avoid_: Closest station only, merged station
 
 **Recent stations**:
-The five most recently opened system-specific station-board choices, kept in one list and ordered newest first. Reopening a board moves it to the front; the history remains recorded locally for a future picker treatment.
+The five most recently opened system-specific station-board choices, kept in one list and ordered newest first. Reopening a board moves it to the front; the history is recorded locally. It appears when search is opened, and on Home, without favorites, when no nearby station is left to list.
 _Avoid_: Default station, favorite stations
 
 **Favorite stations**:
