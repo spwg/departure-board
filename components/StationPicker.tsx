@@ -224,7 +224,11 @@ export function StationPicker() {
             state={location.state}
             items={nearbyExpanded ? nearbyItems : nearbyItems.slice(0, NEARBY_PREVIEW)}
             hiddenCount={nearbyExpanded ? 0 : Math.max(nearbyItems.length - NEARBY_PREVIEW, 0)}
+            emptyMessage={nearby.length > 0
+              ? "No other stations within 2 miles"
+              : "No stations within 2 miles"}
             onLocate={location.locate}
+            onSearch={openSearch}
             onShowMore={() => setNearbyExpanded(true)}
           />
         </Section>
@@ -241,13 +245,17 @@ function NearbyContent({
   state,
   items,
   hiddenCount,
+  emptyMessage,
   onLocate,
+  onSearch,
   onShowMore,
 }: {
   state: LocationState;
   items: BoardListingListItem[];
   hiddenCount: number;
+  emptyMessage: string;
   onLocate: () => void;
+  onSearch: () => void;
   onShowMore: () => void;
 }) {
   switch (state.status) {
@@ -277,7 +285,21 @@ function NearbyContent({
       );
     case "found":
       if (items.length === 0) {
-        return <p className="px-4 py-4 text-sm text-muted">No other stations within 2 miles.</p>;
+        // An empty card on an otherwise bare Home looks like a search box, and
+        // searching is the likely next step, so tapping it opens search.
+        return (
+          <button
+            type="button"
+            onClick={onSearch}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg focus-visible:bg-bg focus-visible:outline-none"
+          >
+            <SearchIcon className="h-5 w-5 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Search stations</span>
+              <span className="mt-0.5 block text-xs text-muted">{emptyMessage}</span>
+            </span>
+          </button>
+        );
       }
       return (
         <>
@@ -305,20 +327,26 @@ function SearchButton({ onClick }: { onClick: () => void }) {
       aria-label="Search"
       className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
     >
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
+      <SearchIcon className="h-5 w-5" />
     </button>
+  );
+}
+
+function SearchIcon({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
   );
 }
 

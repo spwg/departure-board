@@ -912,6 +912,17 @@ describe("interactive component contract", () => {
     expect(within(nearby).getAllByRole("link").length).toBe(5);
   });
 
+  it("opens search from the Nearby card when no station is near", async () => {
+    stubGeolocation("granted", (onSuccess) => onSuccess({
+      coords: { latitude: 41.5, longitude: -77 },
+    } as GeolocationPosition));
+    render(<StationPicker />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Search stations.*No stations within 2 miles$/ }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search stations" }));
+    expect(screen.getByRole("region", { name: "Search results" })).toBeTruthy();
+  });
+
   it("leaves Nearby off Home, without asking for location, when hidden in Settings", async () => {
     const getCurrentPosition = stubGeolocation("granted", nearPenn);
     render(<SettingsPage />);

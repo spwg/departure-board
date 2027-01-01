@@ -97,7 +97,7 @@ A non-dismissible banner stating that shown realtime departure data is no longer
 _Avoid_: Offline notice, data alert
 
 **Station picker**:
-The home-page selection screen for both rail and subway departure boards. It opens without redirecting and lists the boards a rider most likely wants: saved favorites, then nearby stations. Search waits behind a magnifier in the header; opening it replaces both lists with the full directory, busiest boards first, which each keystroke narrows to the best matches: whole-word matches before word-start, inside-word and typo-tolerant ones, and larger stations first among equals. Recent station history remains recorded locally but is not shown on Home for now.
+The home-page selection screen for both rail and subway departure boards. It opens without redirecting and lists the boards a rider most likely wants: saved favorites, then nearby stations. Search waits behind a magnifier in the header, and when no nearby station is left to list, the Nearby card opens it too; opening it replaces both lists with the full directory, busiest boards first, which each keystroke narrows to the best matches: whole-word matches before word-start, inside-word and typo-tolerant ones, and larger stations first among equals. Recent station history remains recorded locally but is not shown on Home for now.
 _Avoid_: Default station, launch redirect
 
 **Nearby stations**:
