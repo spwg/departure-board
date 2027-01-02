@@ -9,7 +9,6 @@ export function SubwayStationShell({
   stationHref,
   routes,
   choice,
-  favoriteName,
   children,
 }: {
   stationName: string;
@@ -17,7 +16,6 @@ export function SubwayStationShell({
   stationHref?: string;
   routes: string[];
   choice: BoardChoice;
-  favoriteName: string;
   children: React.ReactNode;
 }) {
   const boardShellStyle = { "--subway-header-offset": STATION_HEADER_HEIGHT } as CSSProperties;
@@ -36,7 +34,6 @@ export function SubwayStationShell({
             <span className="sr-only">{routes.join(", ")} trains</span>
           </>}
           choice={choice}
-          favoriteName={favoriteName}
         />
         {children}
       </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { lineColor, lineName } from "@/lib/stations";
-import { ServiceStatusButton } from "./ServiceStatus";
+import { lineName } from "@/lib/stations";
+import { HeaderMenu } from "./HeaderMenu";
+import { headerTitleClass } from "./PageHeader";
 
 type TrainRoute = { lineCode: string | null; destination: string | null };
 
@@ -42,41 +43,31 @@ export function TrainTitle({ train }: { train: string }) {
   const route = useContext(TrainLineContext);
   const lineCode = route?.lineCode;
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">
+    <div className="min-w-0 flex-1 px-1">
+      <h1 className={headerTitleClass(`Train ${train}`)}>Train {train}</h1>
       {lineCode && (
-        <span
-          aria-hidden
-          className="hidden h-2.5 w-2.5 shrink-0 rounded-full sm:block"
-          style={{ backgroundColor: lineColor(lineCode) }}
-        />
+        <p className="text-sm leading-5 text-muted">
+          {lineName(lineCode)}
+          {route.destination ? ` · to ${route.destination}` : ""}
+        </p>
       )}
-      <div className="min-w-0">
-        <h1 className="text-base font-semibold leading-6">Train {train}</h1>
-        {lineCode && (
-          <p className="text-sm leading-5 text-muted">
-            {lineName(lineCode)}
-            {route.destination ? ` · to ${route.destination}` : ""}
-          </p>
-        )}
-      </div>
     </div>
   );
 }
 
 /**
- * The train page's way to its line's service-status page, as a station board
- * has one to the station's. It appears once the train's line is known.
+ * The train page's menu, with its line's service-status page as a station
+ * board has the station's. That item appears once the train's line is known.
  */
-export function TrainServiceStatusButton({ train, from }: { train: string; from: string }) {
+export function TrainMenu({ train, from }: { train: string; from: string }) {
   const lineCode = useContext(TrainLineContext)?.lineCode;
-  if (!lineCode) return null;
+  if (!lineCode) return <HeaderMenu />;
 
   const query = new URLSearchParams({ line: lineCode });
   if (from) query.set("from", from);
   return (
-    <ServiceStatusButton
-      lineCode={lineCode}
-      href={`/train/${encodeURIComponent(train)}/status?${query}`}
+    <HeaderMenu
+      status={{ scope: { lineCode }, href: `/train/${encodeURIComponent(train)}/status?${query}` }}
     />
   );
 }

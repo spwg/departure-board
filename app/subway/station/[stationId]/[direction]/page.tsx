@@ -65,7 +65,6 @@ async function SubwayDirectionContent({
       stationName={context.station.name}
       routes={context.routes}
       choice={choice}
-      favoriteName={`${context.station.name} Subway`}
       stationHref={transferHref(choice)}
     >
       <StationTransferLinks system="subway" stationId={context.stationIds[0]!} />

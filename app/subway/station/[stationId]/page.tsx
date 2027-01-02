@@ -26,7 +26,6 @@ export default async function SubwayStationPage({ params }: { params: Promise<{ 
     stationName={station.name}
     routes={routes}
     choice={choice}
-    favoriteName={`${station.name} Subway`}
   >
     <StationTransferLinks system="subway" stationId={station.id} />
     <Suspense fallback={<p className="px-5 py-16 text-center text-muted">Loading live departures…</p>}>

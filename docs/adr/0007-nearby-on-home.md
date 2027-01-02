@@ -1,5 +1,5 @@
 ---
-status: amended by 0009 and 0010
+status: amended by 0009, 0010 and 0011
 ---
 
 # Put Nearby back on Home, and leave location memory to the browser

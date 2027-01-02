@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTitle } from "@/components/PageTitle";
-import { HomeButton } from "@/components/StationHeader";
 
 export const metadata: Metadata = {
   title: "Not found",
@@ -17,8 +17,7 @@ export default function NotFound() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <div className="flex flex-1 flex-col overflow-clip border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
-        <PageHeader>
-          <HomeButton />
+        <PageHeader menu={<HeaderMenu about />}>
           <PageTitle title="Not found" />
         </PageHeader>
         <div className="px-5 py-16 text-center">

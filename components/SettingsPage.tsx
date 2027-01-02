@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import type { KeyboardEvent } from "react";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTitle } from "@/components/PageTitle";
-import { HomeButton } from "@/components/StationHeader";
 import { useClockFormat } from "@/lib/clockFormat";
 import { useShowNearby } from "@/lib/nearbyPreference";
 import { useThemePreference } from "@/lib/themePreference";
@@ -18,8 +18,7 @@ export function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col sm:py-6">
       <div className="flex flex-1 flex-col overflow-clip border-edge bg-surface sm:flex-none sm:rounded-2xl sm:border sm:shadow-sm">
-        <PageHeader>
-          <HomeButton />
+        <PageHeader menu={<HeaderMenu about />}>
           <PageTitle title="Settings" />
         </PageHeader>
 

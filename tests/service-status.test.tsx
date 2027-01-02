@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ServiceStatusButton, ServiceStatusList } from "@/components/ServiceStatus";
+import { HeaderMenu } from "@/components/HeaderMenu";
+import { ServiceStatusList } from "@/components/ServiceStatus";
 import {
   TrainLineProvider,
-  TrainServiceStatusButton,
+  TrainMenu,
   TrainTitle,
   useReportTrainLine,
 } from "@/components/TrainServiceStatus";
@@ -33,6 +34,8 @@ function stubFeed(advisories: ServiceAdvisory[]) {
     })),
   )));
 }
+
+const stationStatus = (code: string) => ({ scope: { stationCode: code }, href: `/station/${code}/status` });
 
 afterEach(() => {
   cleanup();
@@ -76,20 +79,22 @@ describe("station service-status page", () => {
   });
 });
 
-describe("station service-status button", () => {
+describe("service status in the menu", () => {
   it("links to the station's status page and flags only current disruptions", async () => {
     stubFeed([firstAdvisory, secondAdvisory]);
-    const { container } = render(<ServiceStatusButton stationCode="NP" href="/station/NP/status" />);
-    const button = screen.getByRole("link", { name: "Service status" });
-    expect(button.getAttribute("href")).toBe("/station/NP/status");
+    const { container } = render(<HeaderMenu status={stationStatus("NP")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("link", { name: "Service status" }).getAttribute("href")).toBe("/station/NP/status");
     // Planned advisories are routine and never call for attention.
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
     expect(container.querySelector("[data-testid=disruption-dot]")).toBeNull();
 
     cleanup();
     stubFeed([disruption, firstAdvisory]);
-    const rendered = render(<ServiceStatusButton stationCode="NP" href="/station/NP/status" />);
-    expect(await screen.findByRole("link", { name: "Service status: 1 disruption" })).toBeTruthy();
+    const rendered = render(<HeaderMenu status={stationStatus("NP")} />);
+    // The closed menu carries the flag, since its status link is out of sight.
+    fireEvent.click(await screen.findByRole("button", { name: "Menu, 1 disruption" }));
+    expect(screen.getByRole("link", { name: /Service status.*1 disruption/ })).toBeTruthy();
     expect(rendered.container.querySelector("[data-testid=disruption-dot]")).toBeTruthy();
   });
 
@@ -99,14 +104,14 @@ describe("station service-status button", () => {
       JSON.stringify({ [disruption.id]: disruption.revision }),
     );
     stubFeed([disruption]);
-    render(<ServiceStatusButton stationCode="NY" href="/station/NY/status" />);
+    render(<HeaderMenu status={stationStatus("NY")} />);
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: "Service status" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Menu" })).toBeTruthy();
 
     cleanup();
     stubFeed([{ ...disruption, revision: "reworded", text: "Northeast Corridor Line service has resumed with delays." }]);
-    render(<ServiceStatusButton stationCode="NY" href="/station/NY/status" />);
-    expect(await screen.findByRole("link", { name: "Service status: 1 disruption" })).toBeTruthy();
+    render(<HeaderMenu status={stationStatus("NY")} />);
+    expect(await screen.findByRole("button", { name: "Menu, 1 disruption" })).toBeTruthy();
   });
 });
 
@@ -137,25 +142,28 @@ describe("train title", () => {
 });
 
 describe("train service status", () => {
-  it("links the train header to its line's status page once the line is known", async () => {
+  it("links the train menu to its line's status page once the line is known", async () => {
     stubFeed([disruption]);
     const { rerender } = render(
       <TrainLineProvider>
-        <TrainServiceStatusButton train="7245" from="NY" />
+        <TrainMenu train="7245" from="NY" />
         <ReportLine lineCode={null} />
       </TrainLineProvider>,
     );
-    // No line yet, so nothing to link to and nothing fetched.
-    expect(screen.queryByRole("link")).toBeNull();
+    // No line yet, so no status to link to and nothing fetched.
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.queryByRole("link", { name: /Service status/ })).toBeNull();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
 
     rerender(
       <TrainLineProvider>
-        <TrainServiceStatusButton train="7245" from="NY" />
+        <TrainMenu train="7245" from="NY" />
         <ReportLine lineCode="NC" />
       </TrainLineProvider>,
     );
-    const button = await screen.findByRole("link", { name: "Service status: 1 disruption" });
-    expect(button.getAttribute("href")).toBe("/train/7245/status?line=NC&from=NY");
+    // The menu the rider already opened gains the item in place.
+    const link = await screen.findByRole("link", { name: /Service status.*1 disruption/ });
+    expect(link.getAttribute("href")).toBe("/train/7245/status?line=NC&from=NY");
     expect(String(vi.mocked(fetch).mock.calls[0]![0])).toContain("line=NC");
   });
 

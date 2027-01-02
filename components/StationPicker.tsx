@@ -6,7 +6,7 @@ import {
   BoardListingList,
   type BoardListingListItem,
 } from "@/components/BoardListingList";
-import { SettingsButton } from "@/components/SettingsButton";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { useCurrentLocation, type LocationState } from "@/lib/currentLocation";
 import { useFavorites } from "@/lib/favorites";
 import { useShowNearby } from "@/lib/nearbyPreference";
@@ -159,7 +159,7 @@ export function StationPicker() {
           </h1>
           <p className="mt-1 text-sm text-muted">NJ Transit rail and NYC Subway</p>
         </div>
-        <SettingsButton />
+        <HeaderMenu about />
       </div>
 
       <div

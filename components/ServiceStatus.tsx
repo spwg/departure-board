@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   dismissServiceAdvisory,
@@ -32,7 +31,7 @@ function webLink(url: string | undefined): string | null {
 }
 
 /** "1 disruption", "2 disruptions". */
-function disruptionCount(count: number): string {
+export function disruptionCount(count: number): string {
   return `${count} ${count === 1 ? "disruption" : "disruptions"}`;
 }
 
@@ -123,51 +122,6 @@ export type ServiceStatusScope =
   | { stationCode: string; lineCode?: never; subwayRoute?: never }
   | { lineCode: string; stationCode?: never; subwayRoute?: never }
   | { subwayRoute: string; stationCode?: never; lineCode?: never };
-
-/**
- * A station's or train's way to its service-status page. Planned advisories
- * are routine and never call for attention here; only a current disruption
- * earns the red dot, and dismissing it clears the dot.
- */
-export function ServiceStatusButton({ href, ...scope }: ServiceStatusScope & { href: string }) {
-  const { disruptions } = useServiceStatus(scope);
-  const disrupted = (disruptions?.length ?? 0) > 0;
-  const label = disrupted
-    ? `Service status: ${disruptionCount(disruptions!.length)}`
-    : "Service status";
-
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-bg hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-    >
-      {/* A speech bubble with "!": there is a notice to read, not an alarm. */}
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        <path d="M12 7v4" />
-        <path d="M12 14h.01" />
-      </svg>
-      {disrupted && (
-        <span
-          aria-hidden
-          data-testid="disruption-dot"
-          className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-danger"
-        />
-      )}
-    </Link>
-  );
-}
 
 /**
  * Every official notice for one station or line, on a page of its own:
