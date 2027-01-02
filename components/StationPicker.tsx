@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import {
   BoardListingList,
   type BoardListingListItem,
@@ -11,6 +10,7 @@ import { SettingsButton } from "@/components/SettingsButton";
 import { useCurrentLocation, type LocationState } from "@/lib/currentLocation";
 import { useFavorites } from "@/lib/favorites";
 import { useShowNearby } from "@/lib/nearbyPreference";
+import { useRecentStations } from "@/lib/recentStations";
 import { distanceKm } from "@/lib/stations";
 import { boardChoiceKey, type BoardChoice } from "@/lib/boardChoices";
 import {
@@ -46,15 +46,16 @@ const SUGGESTION_LIMIT = 8;
 /** How many nearby boards Home lists before "Show more". */
 const NEARBY_PREVIEW = 5;
 
+/** How many boards Home lists, at any distance, when none is nearby. */
+const CLOSEST_LIMIT = 3;
+
 export function StationPicker() {
   const router = useRouter();
   const { favorites, loaded: favoritesLoaded } = useFavorites();
+  const { recentStations } = useRecentStations();
   const { showNearby } = useShowNearby();
   const location = useCurrentLocation(showNearby);
   const [query, setQuery] = useState("");
-  // Search stays behind the header's magnifier: riders mostly want a
-  // favorite or a nearby board, which Home lists without any typing.
-  const [searchOpen, setSearchOpen] = useState(false);
   // Focusing the search box means the rider is about to type, not reach for a
   // listed board, so the station list replaces Home's lists until they leave.
   const [searching, setSearching] = useState(false);
@@ -63,6 +64,7 @@ export function StationPicker() {
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const hasQuery = query.trim() !== "";
+  // An empty query still counts once the box is focused.
   const showResults = searching || hasQuery;
   // Before anything is typed the whole directory shows, busiest boards first;
   // each keystroke then narrows it to the best few matches.
@@ -97,17 +99,30 @@ export function StationPicker() {
     [nearby, favoriteKeys],
   );
 
-  function openSearch() {
-    // Rendered and focused within the tap itself: iOS only raises the
-    // keyboard for a focus that happens inside the rider's gesture.
-    flushSync(() => setSearchOpen(true));
-    searchRef.current?.focus();
-  }
+  // With nothing new to list nearby, Home still offers somewhere to go: the
+  // closest boards however far away, and the ones opened lately.
+  const nothingNearby = coordinates !== null && nearbyItems.length === 0;
+  const closestItems = useMemo<BoardListingListItem[]>(
+    () => coordinates && nothingNearby
+      ? nearbyBoardListings(coordinates.latitude, coordinates.longitude, Infinity)
+          .filter((item) => !favoriteKeys.has(boardChoiceKey(item.listing.choice)))
+          .slice(0, CLOSEST_LIMIT)
+      : [],
+    [coordinates, nothingNearby, favoriteKeys],
+  );
+  const recentItems = useMemo<BoardListingListItem[]>(
+    () => resolveChoices(recentStations).map((listing) => ({ listing })),
+    [recentStations],
+  );
+  // Favorites are already listed above Recent on Home, but not in search.
+  const homeRecentItems = recentItems.filter(
+    (item) => !favoriteKeys.has(boardChoiceKey(item.listing.choice)),
+  );
 
   function closeSearch() {
     setQuery("");
     setSearching(false);
-    setSearchOpen(false);
+    searchRef.current?.blur();
   }
 
   const resultLinks = () => [...(resultsRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [])];
@@ -144,26 +159,21 @@ export function StationPicker() {
           </h1>
           <p className="mt-1 text-sm text-muted">NJ Transit rail and NYC Subway</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <SearchButton onClick={openSearch} />
-          <SettingsButton />
-        </div>
+        <SettingsButton />
       </div>
 
-      {searchOpen && (
-        <div
-          className="mt-7"
-          onFocus={() => setSearching(true)}
-          // Moving between the box and its results stays in search; focus
-          // leaving both ends it, and an empty box folds back behind the
-          // magnifier.
-          onBlur={(event) => {
-            if (event.currentTarget.contains(event.relatedTarget)) return;
-            setSearching(false);
-            if (!hasQuery) setSearchOpen(false);
-          }}
-        >
-          <div className="flex items-center gap-2">
+      <div
+        className="mt-6"
+        onFocus={() => setSearching(true)}
+        // Moving between the box and its results stays in search; focus
+        // leaving both an empty box and its results ends it.
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setSearching(false);
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
             <input
               ref={searchRef}
               id="station-search"
@@ -173,44 +183,63 @@ export function StationPicker() {
               onKeyDown={onSearchKeyDown}
               placeholder="Search stations"
               aria-label="Search stations"
-              aria-controls="station-search-results"
+              aria-controls={showResults ? "station-search-results" : undefined}
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="go"
-              className="block w-full min-w-0 flex-1 rounded-xl border border-edge bg-surface px-4 py-3 text-base outline-none placeholder:text-faint focus-visible:border-edge-strong focus-visible:ring-2 focus-visible:ring-edge-strong"
+              className="block w-full rounded-xl border border-edge-strong bg-surface py-3 pl-11 pr-4 text-base outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-edge-strong"
             />
+          </div>
+          {showResults && (
             <button
               type="button"
+              // Keeps the box focused until the click lands, or an empty search
+              // would close and take this button away mid-tap.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={closeSearch}
               className="shrink-0 rounded-lg px-2 py-2 text-sm font-medium text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
             >
               Cancel
             </button>
-          </div>
-          {showResults && (
-            <section
-              id="station-search-results"
-              aria-label="Search results"
-              aria-live={hasQuery ? "polite" : "off"}
-              // A tap on a result must not blur the box first: some browsers
-              // give links no focus, so the list would close before the click.
-              onMouseDown={(event) => event.preventDefault()}
-              className="mt-2 overflow-hidden rounded-xl border border-edge bg-surface"
-            >
-              {results.length > 0 ? (
-                <div ref={resultsRef} onKeyDown={onResultsKeyDown}>
-                  <BoardListingList items={results.map((listing) => ({ listing }))} />
-                </div>
-              ) : (
-                <p className="px-4 py-6 text-center text-sm text-muted">
-                  No stations match “{query}”.
-                </p>
-              )}
-            </section>
           )}
         </div>
-      )}
+        {showResults && (
+          <section
+            id="station-search-results"
+            ref={resultsRef}
+            aria-label="Search results"
+            aria-live={hasQuery ? "polite" : "off"}
+            // A tap on a result must not blur the box first: some browsers
+            // give links no focus, so the list would close before the click.
+            onMouseDown={(event) => event.preventDefault()}
+            onKeyDown={onResultsKeyDown}
+          >
+            {!hasQuery ? (
+              <>
+                {recentItems.length > 0 && (
+                  <Section title="Recent">
+                    <BoardListingList items={recentItems} icon={<RecentIcon />} />
+                  </Section>
+                )}
+                <Section title="All stations">
+                  <BoardListingList items={results.map((listing) => ({ listing }))} />
+                </Section>
+              </>
+            ) : (
+              <div className="mt-2 overflow-hidden rounded-xl border border-edge bg-surface">
+                {results.length > 0 ? (
+                  <BoardListingList items={results.map((listing) => ({ listing }))} />
+                ) : (
+                  <p className="px-4 py-6 text-center text-sm text-muted">
+                    No stations match “{query}”.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {!showResults && favoritesLoaded && favoriteItems.length > 0 && (
         <Section title="Favorites">
@@ -218,7 +247,18 @@ export function StationPicker() {
         </Section>
       )}
 
-      {!showResults && showNearby && (
+      {!showResults && showNearby && (nothingNearby ? (
+        <>
+          {homeRecentItems.length > 0 && (
+            <Section title="Recent">
+              <BoardListingList items={homeRecentItems} icon={<RecentIcon />} />
+            </Section>
+          )}
+          <Section title="Closest to you">
+            <BoardListingList items={closestItems} />
+          </Section>
+        </>
+      ) : (
         <Section title="Nearby">
           <NearbyContent
             state={location.state}
@@ -228,7 +268,7 @@ export function StationPicker() {
             onShowMore={() => setNearbyExpanded(true)}
           />
         </Section>
-      )}
+      ))}
     </main>
   );
 }
@@ -276,9 +316,6 @@ function NearbyContent({
         </div>
       );
     case "found":
-      if (items.length === 0) {
-        return <p className="px-4 py-4 text-sm text-muted">No other stations within 2 miles.</p>;
-      }
       return (
         <>
           <BoardListingList items={items} />
@@ -296,29 +333,39 @@ function NearbyContent({
   }
 }
 
-/** Opens search: riders rarely need it, so it waits behind this button. */
-function SearchButton({ onClick }: { onClick: () => void }) {
+function SearchIcon({ className }: { className: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Search"
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
     >
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
-    </button>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+function RecentIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[1.125rem] w-[1.125rem] shrink-0 text-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
   );
 }
 
@@ -330,7 +377,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-7">
+    <section className="mt-6">
       <div className="mb-2 flex items-center justify-between px-1">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
           {title}
