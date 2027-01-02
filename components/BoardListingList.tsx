@@ -20,7 +20,14 @@ function aliases(listing: BoardListing): string {
   return listing.alsoKnownAs.length > 0 ? `also ${listing.alsoKnownAs.join(", ")}` : "";
 }
 
-export function BoardListingList({ items }: { items: BoardListingListItem[] }) {
+export function BoardListingList({
+  items,
+  icon,
+}: {
+  items: BoardListingListItem[];
+  /** Decoration leading every row, such as the clock on recent boards. */
+  icon?: React.ReactNode;
+}) {
   return (
     <ul className="divide-y divide-edge">
       {items.map((item) => {
@@ -36,6 +43,7 @@ export function BoardListingList({ items }: { items: BoardListingListItem[] }) {
               href={listing.href}
               className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition-colors hover:bg-bg focus-visible:bg-bg focus-visible:outline-none"
             >
+              {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-medium break-words">{listing.name}</span>
                 {/* Distance from the rider, then the complex's other published

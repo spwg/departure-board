@@ -12,7 +12,7 @@ set at 16px, smaller than the destinations it heads.
 
 - Every page has the same two controls: **Home** at the upper left and one
   **menu** at the upper right. Home stays out of the menu because it is how
-  riders change stations. Home itself shows search beside the menu.
+  riders change stations. Home, which needs no such button, has only the menu.
 - The menu holds what the page adds, then the app's pages: favorite, service
   status and Settings on a station; service status and Settings on a train;
   Settings and About data elsewhere.

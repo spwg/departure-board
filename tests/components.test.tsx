@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageTitle } from "@/components/PageTitle";
 import { StationHeader } from "@/components/StationHeader";
@@ -24,10 +24,11 @@ import type { StopList as StopListData } from "@/lib/stops";
 const departure: Departure = { id: "1", destination: "Trenton", scheduledTime: "2024-05-30T15:00:00.000Z", expectedTime: "2024-05-30T15:05:00.000Z", trainNumber: "1234", line: "Northeast Corridor Line", lineCode: "NE", track: "5", status: "delayed", statusText: "5 Min Late", delayMinutes: 5 };
 const stopList: StopListData = { trainNumber: "1234", lineCode: "NE", destination: "Trenton", transferAt: "", stops: [{ code: "NY", name: "New York Penn Station", time: "2024-05-30T15:00:00.000Z", departed: false, pickupOnly: false, dropoffOnly: false }] };
 
-/** Home keeps search behind its magnifier; opening it focuses the box. */
+/** Focusing Home's search box opens search. */
 function openSearch() {
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
-  return screen.getByRole("searchbox", { name: "Search stations" });
+  const search = screen.getByRole("searchbox", { name: "Search stations" });
+  act(() => search.focus());
+  return search;
 }
 
 /** Stands in for a browser whose location permission is already decided. */
@@ -539,7 +540,7 @@ describe("interactive component contract", () => {
     render(<ServiceWorkerRegistrar />); expect(register).toHaveBeenCalledWith("/sw.js");
   });
 
-  it("shows saved boards as Favorites and keeps search behind the magnifier", () => {
+  it("shows saved boards as Favorites with search always visible", () => {
     window.localStorage.setItem("departure-board:favorites", JSON.stringify(["NY"]));
     window.localStorage.setItem(
       "departure-board:recent-stations",
@@ -555,7 +556,10 @@ describe("interactive component contract", () => {
     expect(within(favorites).queryByText("fav")).toBeNull();
     expect(within(favorites).queryByText("nearby")).toBeNull();
     expect(screen.queryByRole("link", { name: "Nearby" })).toBeNull();
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByRole("searchbox", { name: "Search stations" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    // Recent boards wait in search unless nothing is nearby.
+    expect(screen.queryByRole("heading", { name: "Recent" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear recent stations" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove .*recent stations/ })).toBeNull();
     expect(window.location.pathname).toBe("/");
@@ -617,7 +621,7 @@ describe("interactive component contract", () => {
     render(<StationPicker />);
 
     // Both favorite Penn choices resolve to their provider-owned station
-    // boards. Recent choices are deliberately not rendered on Home.
+    // boards. Recent choices wait in search.
     const favorites = screen.getByRole("heading", { name: "Favorites" }).closest("section")!;
     expect(within(favorites).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/station/NY",
@@ -667,23 +671,22 @@ describe("interactive component contract", () => {
     expect(penn.length).toBeLessThanOrEqual(8);
     expect(penn[0]!.textContent).toContain("New York Penn Station");
 
-    // Escape leaves search, folds the box away and brings Favorites back.
+    // Escape leaves search and brings Favorites back.
     fireEvent.keyDown(search, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
-    expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.getByRole("heading", { name: "Favorites" })).toBeTruthy();
 
     // So does focus leaving an empty box.
     const reopened = openSearch();
     expect(screen.queryByRole("heading", { name: "Favorites" })).toBeNull();
-    fireEvent.blur(reopened, { relatedTarget: document.body });
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    act(() => reopened.blur());
+    expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Favorites" })).toBeTruthy();
 
     // Cancel closes a box that still has a query in it.
     fireEvent.change(openSearch(), { target: { value: "penn" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Favorites" })).toBeTruthy();
   });
 
@@ -947,6 +950,45 @@ describe("interactive component contract", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     const nearby = screen.getByRole("heading", { name: "Nearby" }).closest("section")!;
     expect(within(nearby).getAllByRole("link").length).toBe(5);
+  });
+
+  it("lists recent and the closest boards when none is within two miles", async () => {
+    window.localStorage.setItem("departure-board:favorites", JSON.stringify(["PJ", "RA"]));
+    window.localStorage.setItem("departure-board:recent-stations", JSON.stringify(["PJ", "NY"]));
+    stubGeolocation("granted", (onSuccess) => onSuccess({
+      coords: { latitude: 40.47, longitude: -74.72 },
+    } as GeolocationPosition));
+    render(<StationPicker />);
+
+    const closest = (await screen.findByRole("heading", { name: "Closest to you" })).closest("section")!;
+    const closestLinks = within(closest).getAllByRole("link");
+    expect(closestLinks).toHaveLength(3);
+    // Raritan is closest of all, but is a favorite and so listed there only.
+    expect(closestLinks.some((link) => link.getAttribute("href") === "/station/RA")).toBe(false);
+    expect(within(closest).getAllByText(/mi away/)).toHaveLength(3);
+
+    const recent = screen.getByRole("heading", { name: "Recent" }).closest("section")!;
+    expect(within(recent).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/station/NY"]);
+    expect(screen.queryByRole("heading", { name: "Nearby" })).toBeNull();
+  });
+
+  it("lists recent boards, favorites included, above all stations when search opens", () => {
+    window.localStorage.setItem("departure-board:favorites", JSON.stringify(["PJ"]));
+    window.localStorage.setItem("departure-board:recent-stations", JSON.stringify(["PJ", "NY"]));
+    render(<StationPicker />);
+    const search = openSearch();
+
+    const recent = screen.getByRole("heading", { name: "Recent" }).closest("section")!;
+    const links = within(recent).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/station/PJ", "/station/NY"]);
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(links[0]);
+
+    fireEvent.change(search, { target: { value: "hoboken" } });
+    expect(screen.queryByRole("heading", { name: "Recent" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("region", { name: "Search results" })).toBeNull();
   });
 
   it("leaves Nearby off Home, without asking for location, when hidden in Settings", async () => {
